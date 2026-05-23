@@ -232,15 +232,25 @@ elif menu == "📂 Upload Data":
         st.success("Dataset loaded successfully")
 
 # ---------------- ABOUT ----------------
-elif menu == "ℹ️ About":
 
     st.title("About This App")
 
     st.write("""
-    🚀 Enterprise-level AI forecasting system  
-    ✔ Databricks ML integration  
-    ✔ Real-time predictions  
-    ✔ Smart insights & alerts  
-    ✔ Cloud deployed  
-    ✔ Anomaly detection  
+    🚀 AI-Powered Demand Forecasting System  
+
+    This application predicts future demand using machine learning models deployed on Databricks 
+    and provides real-time insights through an interactive dashboard.
+
+    While demonstrated using food demand forecasting, the system is designed to be scalable 
+    and adaptable across multiple domains such as retail, supply chain, healthcare, and inventory management.
+
+    Key Features:
+    ✔ Real-time demand prediction  
+    ✔ Time-series analysis using lag features and rolling averages  
+    ✔ Intelligent alerts and recommendations  
+    ✔ Anomaly detection for unusual patterns  
+    ✔ Interactive dashboard for decision-making  
+
+    This project showcases how data-driven insights can improve planning, optimize resources, 
+    and reduce waste across industries.
     """)
