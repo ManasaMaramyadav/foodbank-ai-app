@@ -2,16 +2,23 @@ import streamlit as st
 import requests
 import plotly.graph_objects as go
 import pandas as pd
+import time
 
-# ---------------- PAGE CONFIG ----------------
+# ---------------- CONFIG ----------------
 st.set_page_config(page_title="FoodBank AI", page_icon="🍽️", layout="wide")
 
-# ---------------- BACKGROUND STYLE ----------------
+# ---------------- STYLE ----------------
 st.markdown("""
 <style>
 .stApp {
     background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
     color: white;
+}
+.card {
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    font-weight: bold;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -27,8 +34,8 @@ if "history" not in st.session_state:
 
 # ---------------- HEADER ----------------
 st.markdown("""
-<h1 style='text-align: center;'>🍽️ FoodBank AI Dashboard</h1>
-<h3 style='text-align: center; color: #00f2fe;'>✨ Smart Demand Prediction</h3>
+<h1 style='text-align:center;'>🍽️ FoodBank AI Dashboard</h1>
+<h3 style='text-align:center; color:#00f2fe;'>✨ Smart Demand Prediction</h3>
 """, unsafe_allow_html=True)
 
 # ---------------- SIDEBAR ----------------
@@ -37,12 +44,12 @@ menu = st.sidebar.radio("Navigation", ["🏠 Home", "📊 Predict", "📈 Dashbo
 # ---------------- HOME ----------------
 if menu == "🏠 Home":
     st.title("Welcome 👋")
-    st.write("AI-powered food demand forecasting system using Databricks.")
+    st.write("Advanced AI-powered food demand forecasting system.")
 
 # ---------------- PREDICT ----------------
 elif menu == "📊 Predict":
 
-    col1, col2 = st.columns([1, 1], gap="large")
+    col1, col2 = st.columns(2)
 
     with col1:
         prev_week_items = st.number_input("Previous Week Items", value=1200)
@@ -55,11 +62,10 @@ elif menu == "📊 Predict":
         lag_2 = st.number_input("Lag 2", value=1100)
         lag_3 = st.number_input("Lag 3", value=1000)
 
-    predict_btn = st.button("🚀 Predict Demand", use_container_width=True)
+    if st.button("🚀 Predict Demand", use_container_width=True):
 
-    if predict_btn:
-
-        with st.spinner("🔮 Predicting demand..."):
+        with st.spinner("🔮 AI analyzing demand..."):
+            time.sleep(1.5)  # simulate intelligence
 
             payload = {
                 "prev_week_items": prev_week_items,
@@ -87,7 +93,18 @@ elif menu == "📊 Predict":
             result = response.json()
             prediction = float(result["predictions"][0])
 
-            # 🎯 BEAUTIFUL CARD
+            # ---------------- DEMAND LEVEL ----------------
+            if prediction > rolling_avg_items:
+                level = "HIGH 🔥"
+                color = "#ff4b4b"
+            elif prediction < lag_2:
+                level = "LOW 📉"
+                color = "#4dabf7"
+            else:
+                level = "MEDIUM ⚖️"
+                color = "#ffd43b"
+
+            # ---------------- MAIN CARD ----------------
             st.markdown(f"""
             <div style="
                 background: linear-gradient(135deg, #1f4037, #99f2c8);
@@ -95,36 +112,31 @@ elif menu == "📊 Predict":
                 border-radius: 20px;
                 text-align: center;
                 color: black;
-                font-size: 22px;
-                font-weight: bold;
-                margin-top: 20px;
             ">
-                📦 Predicted Demand<br><br>
-                <span style="font-size: 50px;">{prediction:.2f}</span>
+                📦 Predicted Demand<br>
+                <h1>{prediction:.2f}</h1>
+                <h3 style="color:{color};">{level}</h3>
             </div>
             """, unsafe_allow_html=True)
 
-            # 📊 METRICS
-            c1, c2, c3 = st.columns(3)
-            c1.metric("📅 Month", month)
-            c2.metric("👨‍👩‍👧 Household Size", avg_household_size)
-
-            # 🔍 Confidence
+            # ---------------- CONFIDENCE ----------------
             variance = abs(prev_week_items - rolling_avg_items)
             confidence = max(70, 100 - (variance / rolling_avg_items * 100))
-            c3.metric("🔍 Confidence", f"{confidence:.2f}%")
 
-            # 🧠 INSIGHTS
-            st.markdown("### 🧠 Insights")
+            st.markdown("### 🔍 Confidence Level")
+            st.progress(int(confidence))
 
-            if prediction > rolling_avg_items:
-                st.success("📈 High demand expected")
-            elif prediction < lag_2:
-                st.warning("📉 Demand may decrease")
+            # ---------------- SMART RECOMMENDATION ----------------
+            st.markdown("### 🤖 AI Recommendation")
+
+            if level == "HIGH 🔥":
+                st.error("⚠️ Increase food preparation immediately")
+            elif level == "LOW 📉":
+                st.success("✅ Reduce supply, avoid waste")
             else:
-                st.info("⚖️ Stable demand")
+                st.info("ℹ️ Maintain current supply level")
 
-            # 📈 GRAPH
+            # ---------------- TREND GRAPH ----------------
             values = [lag_3, lag_2, prev_week_items, rolling_avg_items, prediction]
             labels = ["Lag3", "Lag2", "Last Week", "Avg", "Predicted"]
 
@@ -133,20 +145,24 @@ elif menu == "📊 Predict":
                 x=labels,
                 y=values,
                 mode='lines+markers',
-                line=dict(width=3)
+                line=dict(width=4)
             ))
-            fig.update_layout(template="plotly_dark", title="Demand Trend")
+
+            fig.update_layout(
+                template="plotly_dark",
+                title="📈 Demand Trend Analysis"
+            )
 
             st.plotly_chart(fig, use_container_width=True)
 
-            # 📁 SAVE HISTORY
+            # ---------------- HISTORY ----------------
             st.session_state.history.append({
                 "Month": month,
                 "Prediction": prediction
             })
 
         else:
-            st.error(f"Backend Error: {response.text}")
+            st.error(response.text)
 
 # ---------------- DASHBOARD ----------------
 elif menu == "📈 Dashboard":
@@ -154,32 +170,25 @@ elif menu == "📈 Dashboard":
     st.title("📊 Prediction History")
 
     if len(st.session_state.history) > 0:
-
         df = pd.DataFrame(st.session_state.history)
 
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df)
 
         st.download_button(
             "⬇️ Download CSV",
             df.to_csv(index=False),
             "predictions.csv"
         )
-
     else:
-        st.info("No predictions yet")
+        st.info("No data yet")
 
 # ---------------- ABOUT ----------------
 elif menu == "ℹ️ About":
 
-    st.title("About")
+    st.title("About This App")
 
     st.write("""
-    🚀 This is an AI-powered Food Demand Forecasting App  
-    Built using:
-    
-    - Databricks ML Model  
-    - Streamlit UI  
-    - Real-time API integration  
-    
-    Designed for smart food distribution planning.
+    🚀 Advanced AI Demand Forecasting System  
+    🔥 Real-time ML predictions using Databricks  
+    📊 Smart insights + recommendations  
     """)
