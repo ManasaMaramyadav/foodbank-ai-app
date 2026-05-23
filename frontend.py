@@ -167,7 +167,7 @@ elif menu == "📊 Predict":
 
             st.plotly_chart(fig, use_container_width=True)
 
-            # ---------------- INPUT SUMMARY (NEW) ----------------
+            # ---------------- INPUT SUMMARY ----------------
             st.markdown("### 📊 Input Summary")
 
             st.write({
@@ -179,7 +179,7 @@ elif menu == "📊 Predict":
                 "Day": day
             })
 
-            # ---------------- MODEL INSIGHT (NEW) ----------------
+            # ---------------- MODEL INSIGHT ----------------
             st.markdown("### 🧠 Model Insight")
 
             st.info("""
@@ -188,7 +188,7 @@ elif menu == "📊 Predict":
             The model balances short-term trends with seasonal behavior.
             """)
 
-            # ---------------- ANOMALY DETECTION (NEW) ----------------
+            # ---------------- ANOMALY DETECTION ----------------
             if lag2 > avg * 2:
                 st.warning("⚠️ Unusual spike detected in Lag2 data")
 
@@ -232,10 +232,7 @@ elif menu == "📂 Upload Data":
         st.success("Dataset loaded successfully")
 
 # ---------------- ABOUT ----------------
-
-    st.title("About This App")
-
-    elif menu == "ℹ️ About":
+elif menu == "ℹ️ About":
 
     st.title("About This App")
 
