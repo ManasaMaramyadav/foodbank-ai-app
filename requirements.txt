@@ -1,0 +1,7 @@
+streamlit
+requests
+plotly
+fastapi
+uvicorn
+python-dotenv
+pandas
