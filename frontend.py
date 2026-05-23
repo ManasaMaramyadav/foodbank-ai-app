@@ -235,6 +235,10 @@ elif menu == "📂 Upload Data":
 
     st.title("About This App")
 
+    elif menu == "ℹ️ About":
+
+    st.title("About This App")
+
     st.write("""
     🚀 AI-Powered Demand Forecasting System  
 
