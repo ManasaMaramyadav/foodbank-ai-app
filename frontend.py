@@ -213,7 +213,7 @@ elif menu == "ℹ️ About":
     st.title("About This App")
 
     st.write("""
-    🚀 Enterprise-level AI forecasting system  
+    🚀AI forecasting system  
     ✔ Databricks ML integration  
     ✔ Real-time predictions  
     ✔ Smart insights & alerts  
