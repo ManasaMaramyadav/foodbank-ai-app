@@ -66,7 +66,6 @@ elif menu == "📊 Predict":
         lag3 = st.number_input("Lag 3", 1000)
 
     auto_mode = st.checkbox("⚡ Auto Predict (simulated real-time)")
-
     run_prediction = st.button("🚀 Predict")
 
     if run_prediction or auto_mode:
@@ -168,6 +167,31 @@ elif menu == "📊 Predict":
 
             st.plotly_chart(fig, use_container_width=True)
 
+            # ---------------- INPUT SUMMARY (NEW) ----------------
+            st.markdown("### 📊 Input Summary")
+
+            st.write({
+                "Previous Week": prev_week,
+                "Rolling Avg": avg,
+                "Lag 2": lag2,
+                "Lag 3": lag3,
+                "Month": month,
+                "Day": day
+            })
+
+            # ---------------- MODEL INSIGHT (NEW) ----------------
+            st.markdown("### 🧠 Model Insight")
+
+            st.info("""
+            Prediction is based on historical demand patterns including 
+            previous week demand, rolling average, and lag features.
+            The model balances short-term trends with seasonal behavior.
+            """)
+
+            # ---------------- ANOMALY DETECTION (NEW) ----------------
+            if lag2 > avg * 2:
+                st.warning("⚠️ Unusual spike detected in Lag2 data")
+
             # ---------------- HISTORY ----------------
             st.session_state.history.append({
                 "Month": month,
@@ -213,9 +237,10 @@ elif menu == "ℹ️ About":
     st.title("About This App")
 
     st.write("""
-    🚀AI forecasting system  
+    🚀 Enterprise-level AI forecasting system  
     ✔ Databricks ML integration  
     ✔ Real-time predictions  
     ✔ Smart insights & alerts  
     ✔ Cloud deployed  
+    ✔ Anomaly detection  
     """)
