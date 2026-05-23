@@ -23,8 +23,14 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# ---------------- TOKEN ----------------
 TOKEN = st.secrets["DATABRICKS_TOKEN"]
+
 URL = "https://dbc-dbf5f17f-0276.cloud.databricks.com/serving-endpoints/foodbank-demand-api/invocations"
+
+# ---------------- SESSION ----------------
+if "history" not in st.session_state:
+    st.session_state.history = []
 
 # ---------------- HEADER ----------------
 st.markdown("""
@@ -33,7 +39,10 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------- SIDEBAR ----------------
-menu = st.sidebar.radio("Navigation", ["🏠 Home", "📊 Predict", "📈 Dashboard", "📂 Upload Data", "ℹ️ About"])
+menu = st.sidebar.radio(
+    "Navigation",
+    ["🏠 Home", "📊 Predict", "📈 Dashboard", "📂 Upload Data", "ℹ️ About"]
+)
 
 # ---------------- HOME ----------------
 if menu == "🏠 Home":
@@ -52,19 +61,23 @@ elif menu == "📊 Predict":
 
     with col2:
         month = st.selectbox("Month", list(range(1, 13)))
-        day = st.selectbox("Day", list(range(1, 8)))
+        day = st.selectbox("Day of Week", list(range(1, 8)))
         lag2 = st.number_input("Lag 2", 1100)
         lag3 = st.number_input("Lag 3", 1000)
 
-    auto_mode = st.checkbox("⚡ Auto Predict (Real-time simulation)")
+    auto_mode = st.checkbox("⚡ Auto Predict (simulated real-time)")
 
-    if st.button("🚀 Predict") or auto_mode:
+    run_prediction = st.button("🚀 Predict")
 
-        while auto_mode:
+    if run_prediction or auto_mode:
+
+        if auto_mode:
+            st.info("⚡ Auto mode ON (refresh every 3 sec)")
             time.sleep(3)
-            st.experimental_rerun()
+            st.rerun()
 
-        with st.spinner("AI thinking..."):
+        with st.spinner("🔮 AI analyzing demand..."):
+
             payload = {
                 "prev_week_items": prev_week,
                 "rolling_avg_items": avg,
@@ -80,13 +93,17 @@ elif menu == "📊 Predict":
                 "Content-Type": "application/json"
             }
 
-            res = requests.post(URL, headers=headers, json={"dataframe_records":[payload]})
+            res = requests.post(
+                URL,
+                headers=headers,
+                json={"dataframe_records": [payload]}
+            )
 
         if res.status_code == 200:
 
             pred = float(res.json()["predictions"][0])
 
-            # ---------------- LEVEL ----------------
+            # ---------------- DEMAND LEVEL ----------------
             if pred > avg:
                 level = "HIGH 🔥"
                 color = "#ff4b4b"
@@ -109,13 +126,13 @@ elif menu == "📊 Predict":
             </div>
             """, unsafe_allow_html=True)
 
-            # ---------------- KPIs ----------------
+            # ---------------- KPI CARDS ----------------
             c1, c2, c3 = st.columns(3)
             c1.metric("📅 Month", month)
             c2.metric("👨‍👩‍👧 Household", household)
             c3.metric("📊 Avg Demand", avg)
 
-            # ---------------- ALERT ----------------
+            # ---------------- ALERT SYSTEM ----------------
             st.markdown("### 🚨 Alerts")
 
             if pred > avg:
@@ -126,53 +143,79 @@ elif menu == "📊 Predict":
                 st.info("ℹ️ Demand stable.")
 
             # ---------------- CONFIDENCE ----------------
-            var = abs(prev_week - avg)
-            conf = max(70, 100 - (var / avg * 100))
+            variance = abs(prev_week - avg)
+            confidence = max(70, 100 - (variance / avg * 100))
 
-            st.markdown("### 🔍 Confidence")
-            st.progress(int(conf))
+            st.markdown("### 🔍 Confidence Level")
+            st.progress(int(confidence))
 
             # ---------------- GRAPH ----------------
-            vals = [lag3, lag2, prev_week, avg, pred]
-            labels = ["Lag3","Lag2","Last","Avg","Pred"]
+            values = [lag3, lag2, prev_week, avg, pred]
+            labels = ["Lag3", "Lag2", "Last Week", "Avg", "Predicted"]
 
             fig = go.Figure()
-            fig.add_trace(go.Scatter(x=labels, y=vals, mode='lines+markers'))
-            fig.update_layout(template="plotly_dark")
+            fig.add_trace(go.Scatter(
+                x=labels,
+                y=values,
+                mode='lines+markers',
+                line=dict(width=4)
+            ))
+
+            fig.update_layout(
+                template="plotly_dark",
+                title="📈 Demand Trend Analysis"
+            )
 
             st.plotly_chart(fig, use_container_width=True)
 
+            # ---------------- HISTORY ----------------
+            st.session_state.history.append({
+                "Month": month,
+                "Prediction": pred
+            })
+
         else:
-            st.error(res.text)
+            st.error(f"Backend Error: {res.text}")
 
 # ---------------- DASHBOARD ----------------
 elif menu == "📈 Dashboard":
-    st.title("📊 Analytics Dashboard")
 
-    st.write("Future: Add real-time charts, trends, KPIs")
+    st.title("📊 Prediction History")
+
+    if len(st.session_state.history) > 0:
+        df = pd.DataFrame(st.session_state.history)
+
+        st.dataframe(df, use_container_width=True)
+
+        st.download_button(
+            "⬇️ Download CSV",
+            df.to_csv(index=False),
+            "predictions.csv"
+        )
+    else:
+        st.info("No predictions yet")
 
 # ---------------- UPLOAD ----------------
 elif menu == "📂 Upload Data":
 
-    st.title("Upload Dataset")
+    st.title("📂 Upload Dataset")
 
-    file = st.file_uploader("Upload CSV")
+    file = st.file_uploader("Upload CSV file")
 
     if file:
         df = pd.read_csv(file)
         st.dataframe(df)
-
-        st.success("Dataset loaded. You can extend this to batch predictions.")
+        st.success("Dataset loaded successfully")
 
 # ---------------- ABOUT ----------------
 elif menu == "ℹ️ About":
 
-    st.title("About")
+    st.title("About This App")
 
     st.write("""
     🚀 Enterprise-level AI forecasting system  
     ✔ Databricks ML integration  
     ✔ Real-time predictions  
-    ✔ Smart decision insights  
+    ✔ Smart insights & alerts  
     ✔ Cloud deployed  
     """)
