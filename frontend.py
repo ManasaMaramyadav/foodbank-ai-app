@@ -68,12 +68,7 @@ elif menu == "📊 Predict":
 
     run_prediction = st.button("🚀 Predict")
 
-    if run_prediction or auto_mode:
 
-        if auto_mode:
-            st.info("⚡ Auto mode ON (refresh every 3 sec)")
-            time.sleep(3)
-            st.rerun()
 
         with st.spinner("🔮 AI analyzing demand..."):
 
