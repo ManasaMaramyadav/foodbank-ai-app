@@ -1,7 +1,5 @@
-streamlit
-requests
-plotly
 fastapi
 uvicorn
+requests
+streamlit
 python-dotenv
-pandas
