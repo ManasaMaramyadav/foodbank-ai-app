@@ -32,6 +32,9 @@ URL = "https://dbc-dbf5f17f-0276.cloud.databricks.com/serving-endpoints/foodbank
 if "history" not in st.session_state:
     st.session_state.history = []
 
+if "last_input" not in st.session_state:
+    st.session_state.last_input = None
+
 # ---------------- HEADER ----------------
 st.markdown("""
 <h1 style='text-align:center;'>🍽️ FoodBank AI</h1>
@@ -65,28 +68,30 @@ elif menu == "📊 Predict":
         lag2 = st.number_input("Lag 2", 1100)
         lag3 = st.number_input("Lag 3", 1000)
 
-
+    auto_mode = st.checkbox("⚡ Auto Predict (after manual run)")
     run_prediction = st.button("🚀 Predict")
 
+    # ---------------- MANUAL PREDICTION ----------------
+    if run_prediction:
 
+        payload = {
+            "prev_week_items": prev_week,
+            "rolling_avg_items": avg,
+            "avg_household_size": household,
+            "month": int(month),
+            "day_of_week": int(day),
+            "lag_2": lag2,
+            "lag_3": lag3
+        }
+
+        st.session_state.last_input = payload  # save for auto mode
+
+        headers = {
+            "Authorization": f"Bearer {TOKEN}",
+            "Content-Type": "application/json"
+        }
 
         with st.spinner("🔮 AI analyzing demand..."):
-
-            payload = {
-                "prev_week_items": prev_week,
-                "rolling_avg_items": avg,
-                "avg_household_size": household,
-                "month": int(month),
-                "day_of_week": int(day),
-                "lag_2": lag2,
-                "lag_3": lag3
-            }
-
-            headers = {
-                "Authorization": f"Bearer {TOKEN}",
-                "Content-Type": "application/json"
-            }
-
             res = requests.post(
                 URL,
                 headers=headers,
@@ -94,7 +99,6 @@ elif menu == "📊 Predict":
             )
 
         if res.status_code == 200:
-
             pred = float(res.json()["predictions"][0])
 
             # ---------------- DEMAND LEVEL ----------------
@@ -120,73 +124,6 @@ elif menu == "📊 Predict":
             </div>
             """, unsafe_allow_html=True)
 
-            # ---------------- KPI CARDS ----------------
-            c1, c2, c3 = st.columns(3)
-            c1.metric("📅 Month", month)
-            c2.metric("👨‍👩‍👧 Household", household)
-            c3.metric("📊 Avg Demand", avg)
-
-            # ---------------- ALERT SYSTEM ----------------
-            st.markdown("### 🚨 Alerts")
-
-            if pred > avg:
-                st.error("⚠️ High Demand Spike! Prepare extra food.")
-            elif pred < lag2:
-                st.success("✅ Low demand — reduce supply.")
-            else:
-                st.info("ℹ️ Demand stable.")
-
-            # ---------------- CONFIDENCE ----------------
-            variance = abs(prev_week - avg)
-            confidence = max(70, 100 - (variance / avg * 100))
-
-            st.markdown("### 🔍 Confidence Level")
-            st.progress(int(confidence))
-
-            # ---------------- GRAPH ----------------
-            values = [lag3, lag2, prev_week, avg, pred]
-            labels = ["Lag3", "Lag2", "Last Week", "Avg", "Predicted"]
-
-            fig = go.Figure()
-            fig.add_trace(go.Scatter(
-                x=labels,
-                y=values,
-                mode='lines+markers',
-                line=dict(width=4)
-            ))
-
-            fig.update_layout(
-                template="plotly_dark",
-                title="📈 Demand Trend Analysis"
-            )
-
-            st.plotly_chart(fig, use_container_width=True)
-
-            # ---------------- INPUT SUMMARY ----------------
-            st.markdown("### 📊 Input Summary")
-
-            st.write({
-                "Previous Week": prev_week,
-                "Rolling Avg": avg,
-                "Lag 2": lag2,
-                "Lag 3": lag3,
-                "Month": month,
-                "Day": day
-            })
-
-            # ---------------- MODEL INSIGHT ----------------
-            st.markdown("### 🧠 Model Insight")
-
-            st.info("""
-            Prediction is based on historical demand patterns including 
-            previous week demand, rolling average, and lag features.
-            The model balances short-term trends with seasonal behavior.
-            """)
-
-            # ---------------- ANOMALY DETECTION ----------------
-            if lag2 > avg * 2:
-                st.warning("⚠️ Unusual spike detected in Lag2 data")
-
             # ---------------- HISTORY ----------------
             st.session_state.history.append({
                 "Month": month,
@@ -195,6 +132,30 @@ elif menu == "📊 Predict":
 
         else:
             st.error(f"Backend Error: {res.text}")
+
+    # ---------------- AUTO MODE (RUNS LAST) ----------------
+    if auto_mode and st.session_state.last_input:
+
+        st.info("⚡ Auto mode running every 3 seconds...")
+
+        time.sleep(3)
+
+        headers = {
+            "Authorization": f"Bearer {TOKEN}",
+            "Content-Type": "application/json"
+        }
+
+        res = requests.post(
+            URL,
+            headers=headers,
+            json={"dataframe_records": [st.session_state.last_input]}
+        )
+
+        if res.status_code == 200:
+            pred = float(res.json()["predictions"][0])
+            st.success(f"🔄 Auto Prediction: {pred:.2f}")
+
+        st.rerun()
 
 # ---------------- DASHBOARD ----------------
 elif menu == "📈 Dashboard":
@@ -239,14 +200,4 @@ elif menu == "ℹ️ About":
 
     While demonstrated using food demand forecasting, the system is designed to be scalable 
     and adaptable across multiple domains such as retail, supply chain, healthcare, and inventory management.
-
-    Key Features:
-    ✔ Real-time demand prediction  
-    ✔ Time-series analysis using lag features and rolling averages  
-    ✔ Intelligent alerts and recommendations  
-    ✔ Anomaly detection for unusual patterns  
-    ✔ Interactive dashboard for decision-making  
-
-    This project showcases how data-driven insights can improve planning, optimize resources, 
-    and reduce waste across industries.
     """)
