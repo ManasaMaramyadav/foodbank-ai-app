@@ -1,15 +1,13 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-import requests
 import os
-from dotenv import load_dotenv
+import requests
+from fastapi import FastAPI
+from pydantic import BaseModel
 
-load_dotenv()
+app = FastAPI()
 
-app = FastAPI(title="FoodBank API")
-
-DATABRICKS_URL = "https://dbc-dbf5f17f-0276.cloud.databricks.com/serving-endpoints/foodbank-demand-api/invocations"
-TOKEN = os.getenv("DATABRICKS_TOKEN")
+# 🔐 Load secrets from environment
+DATABRICKS_URL = os.getenv("DATABRICKS_URL")
+DATABRICKS_TOKEN = os.getenv("DATABRICKS_TOKEN")
 
 class InputData(BaseModel):
     prev_week_items: float
@@ -22,33 +20,33 @@ class InputData(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "FoodBank API Running"}
+    return {"message": "FoodBank AI Backend Running"}
 
 @app.post("/predict")
 def predict(data: InputData):
     try:
+        url = f"{DATABRICKS_URL}/serving-endpoints/foodbank-demand-api/invocations"
+
         headers = {
-            "Authorization": f"Bearer {TOKEN}",
+            "Authorization": f"Bearer {DATABRICKS_TOKEN}",
             "Content-Type": "application/json"
         }
 
         payload = {
-            "dataframe_records": [data.model_dump()]
+            "inputs": [[
+                data.prev_week_items,
+                data.rolling_avg_items,
+                data.avg_household_size,
+                data.month,
+                data.day_of_week,
+                data.lag_2,
+                data.lag_3
+            ]]
         }
 
-        response = requests.post(
-            DATABRICKS_URL,
-            headers=headers,
-            json=payload
-        )
-
-        if response.status_code != 200:
-            raise HTTPException(
-                status_code=response.status_code,
-                detail=response.text
-            )
+        response = requests.post(url, headers=headers, json=payload)
 
         return response.json()
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return {"error": str(e)}
