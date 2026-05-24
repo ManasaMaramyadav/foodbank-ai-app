@@ -1,14 +1,15 @@
-import os
-import requests
 from fastapi import FastAPI
 from pydantic import BaseModel
+import requests
+import os
 
-app = FastAPI()
+app = FastAPI(title="FoodBank Demand API")
 
-# 🔐 Load secrets from environment
+# 🔐 Load from environment (GitHub / Render)
 DATABRICKS_URL = os.getenv("DATABRICKS_URL")
 DATABRICKS_TOKEN = os.getenv("DATABRICKS_TOKEN")
 
+# ---------------- INPUT MODEL ----------------
 class InputData(BaseModel):
     prev_week_items: float
     rolling_avg_items: float
@@ -18,33 +19,36 @@ class InputData(BaseModel):
     lag_2: float
     lag_3: float
 
+# ---------------- HOME ----------------
 @app.get("/")
 def home():
-    return {"message": "FoodBank AI Backend Running"}
+    return {"message": "FoodBank API Running 🚀"}
 
+# ---------------- PREDICT ----------------
 @app.post("/predict")
 def predict(data: InputData):
     try:
-        url = f"{DATABRICKS_URL}/serving-endpoints/foodbank-demand-api/invocations"
-
+        # 🔐 Headers
         headers = {
             "Authorization": f"Bearer {DATABRICKS_TOKEN}",
             "Content-Type": "application/json"
         }
 
+        # 📦 Payload (Databricks format)
         payload = {
-            "inputs": [[
-                data.prev_week_items,
-                data.rolling_avg_items,
-                data.avg_household_size,
-                data.month,
-                data.day_of_week,
-                data.lag_2,
-                data.lag_3
-            ]]
+            "dataframe_records": [data.dict()]
         }
 
-        response = requests.post(url, headers=headers, json=payload)
+        # 📡 API Call
+        response = requests.post(
+            f"{DATABRICKS_URL}/serving-endpoints/foodbank-demand-api/invocations",
+            headers=headers,
+            json=payload
+        )
+
+        # ❌ Error handling
+        if response.status_code != 200:
+            return {"error": response.text}
 
         return response.json()
 
