@@ -68,10 +68,10 @@ elif menu == "📊 Predict":
         lag2 = st.number_input("Lag 2", 1100)
         lag3 = st.number_input("Lag 3", 1000)
 
-    auto_mode = st.checkbox("⚡ Auto Predict (after manual run)")
+    auto_mode = st.checkbox("⚡ Auto Predict (simulated real-time)")
     run_prediction = st.button("🚀 Predict")
 
-    # ---------------- MANUAL PREDICTION ----------------
+    # ---------------- MANUAL PREDICT ----------------
     if run_prediction:
 
         payload = {
@@ -84,7 +84,7 @@ elif menu == "📊 Predict":
             "lag_3": lag3
         }
 
-        st.session_state.last_input = payload  # save for auto mode
+        st.session_state.last_input = payload  # store for auto mode
 
         headers = {
             "Authorization": f"Bearer {TOKEN}",
@@ -99,6 +99,7 @@ elif menu == "📊 Predict":
             )
 
         if res.status_code == 200:
+
             pred = float(res.json()["predictions"][0])
 
             # ---------------- DEMAND LEVEL ----------------
@@ -124,6 +125,73 @@ elif menu == "📊 Predict":
             </div>
             """, unsafe_allow_html=True)
 
+            # ---------------- KPI CARDS ----------------
+            c1, c2, c3 = st.columns(3)
+            c1.metric("📅 Month", month)
+            c2.metric("👨‍👩‍👧 Household", household)
+            c3.metric("📊 Avg Demand", avg)
+
+            # ---------------- ALERT SYSTEM ----------------
+            st.markdown("### 🚨 Alerts")
+
+            if pred > avg:
+                st.error("⚠️ High Demand Spike! Prepare extra food.")
+            elif pred < lag2:
+                st.success("✅ Low demand — reduce supply.")
+            else:
+                st.info("ℹ️ Demand stable.")
+
+            # ---------------- CONFIDENCE ----------------
+            variance = abs(prev_week - avg)
+            confidence = max(70, 100 - (variance / avg * 100))
+
+            st.markdown("### 🔍 Confidence Level")
+            st.progress(int(confidence))
+
+            # ---------------- GRAPH ----------------
+            values = [lag3, lag2, prev_week, avg, pred]
+            labels = ["Lag3", "Lag2", "Last Week", "Avg", "Predicted"]
+
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                x=labels,
+                y=values,
+                mode='lines+markers',
+                line=dict(width=4)
+            ))
+
+            fig.update_layout(
+                template="plotly_dark",
+                title="📈 Demand Trend Analysis"
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+            # ---------------- INPUT SUMMARY ----------------
+            st.markdown("### 📊 Input Summary")
+
+            st.write({
+                "Previous Week": prev_week,
+                "Rolling Avg": avg,
+                "Lag 2": lag2,
+                "Lag 3": lag3,
+                "Month": month,
+                "Day": day
+            })
+
+            # ---------------- MODEL INSIGHT ----------------
+            st.markdown("### 🧠 Model Insight")
+
+            st.info("""
+            Prediction is based on historical demand patterns including 
+            previous week demand, rolling average, and lag features.
+            The model balances short-term trends with seasonal behavior.
+            """)
+
+            # ---------------- ANOMALY DETECTION ----------------
+            if lag2 > avg * 2:
+                st.warning("⚠️ Unusual spike detected in Lag2 data")
+
             # ---------------- HISTORY ----------------
             st.session_state.history.append({
                 "Month": month,
@@ -133,10 +201,10 @@ elif menu == "📊 Predict":
         else:
             st.error(f"Backend Error: {res.text}")
 
-    # ---------------- AUTO MODE (RUNS LAST) ----------------
+    # ---------------- AUTO PREDICT (NOW LAST) ----------------
     if auto_mode and st.session_state.last_input:
 
-        st.info("⚡ Auto mode running every 3 seconds...")
+        st.info("⚡ Auto mode ON (runs after manual prediction)")
 
         time.sleep(3)
 
@@ -156,48 +224,3 @@ elif menu == "📊 Predict":
             st.success(f"🔄 Auto Prediction: {pred:.2f}")
 
         st.rerun()
-
-# ---------------- DASHBOARD ----------------
-elif menu == "📈 Dashboard":
-
-    st.title("📊 Prediction History")
-
-    if len(st.session_state.history) > 0:
-        df = pd.DataFrame(st.session_state.history)
-
-        st.dataframe(df, use_container_width=True)
-
-        st.download_button(
-            "⬇️ Download CSV",
-            df.to_csv(index=False),
-            "predictions.csv"
-        )
-    else:
-        st.info("No predictions yet")
-
-# ---------------- UPLOAD ----------------
-elif menu == "📂 Upload Data":
-
-    st.title("📂 Upload Dataset")
-
-    file = st.file_uploader("Upload CSV file")
-
-    if file:
-        df = pd.read_csv(file)
-        st.dataframe(df)
-        st.success("Dataset loaded successfully")
-
-# ---------------- ABOUT ----------------
-elif menu == "ℹ️ About":
-
-    st.title("About This App")
-
-    st.write("""
-    🚀 AI-Powered Demand Forecasting System  
-
-    This application predicts future demand using machine learning models deployed on Databricks 
-    and provides real-time insights through an interactive dashboard.
-
-    While demonstrated using food demand forecasting, the system is designed to be scalable 
-    and adaptable across multiple domains such as retail, supply chain, healthcare, and inventory management.
-    """)
