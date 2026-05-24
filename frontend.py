@@ -65,7 +65,7 @@ elif menu == "📊 Predict":
         lag2 = st.number_input("Lag 2", 1100)
         lag3 = st.number_input("Lag 3", 1000)
 
-    auto_mode = st.checkbox("⚡ Auto Predict (simulated real-time)")
+
     run_prediction = st.button("🚀 Predict")
 
     if run_prediction or auto_mode:
