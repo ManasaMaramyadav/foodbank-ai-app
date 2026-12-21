@@ -3,7 +3,6 @@ import streamlit as st
 import requests
 import plotly.graph_objects as go
 import pandas as pd
-import time
 
 # ---------------- CONFIG ----------------
 st.set_page_config(
@@ -16,14 +15,8 @@ st.set_page_config(
 st.markdown("""
 <style>
 
-/* Main background */
 .stApp {
-    background: linear-gradient(
-        to right,
-        #0f2027,
-        #203a43,
-        #2c5364
-    );
+    background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
     color: white;
 }
 
@@ -34,11 +27,10 @@ st.markdown("""
     font-weight: 600 !important;
 }
 
-/* Number input and dropdown labels */
+/* Input labels */
 .stNumberInput label,
 .stSelectbox label {
     color: #FFFFFF !important;
-    font-weight: 600 !important;
 }
 
 /* Input text */
@@ -47,25 +39,26 @@ st.markdown("""
     font-weight: 500 !important;
 }
 
-/* Prediction result card */
-.big-card {
-    padding: 25px;
-    border-radius: 20px;
-    text-align: center;
-    color: black;
-    margin-top: 20px;
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #17252a;
 }
 
-/* Button styling */
-.stButton button {
+/* Sidebar text */
+section[data-testid="stSidebar"] * {
+    color: white;
+}
+
+/* Buttons */
+.stButton > button {
     border-radius: 10px;
-    font-weight: 600;
+    font-weight: bold;
+    padding: 10px 20px;
 }
 
-/* File uploader labels */
-.stFileUploader label {
-    color: white !important;
-    font-weight: 600 !important;
+/* Main headings */
+h1, h2, h3 {
+    color: white;
 }
 
 </style>
@@ -75,18 +68,43 @@ st.markdown("""
 # ---------------- TOKEN ----------------
 TOKEN = st.secrets["DATABRICKS_TOKEN"]
 
-URL = (
-    "https://dbc-dbf5f17f-0276.cloud.databricks.com"
-    "/serving-endpoints/foodbank-demand-api/invocations"
-)
+URL = "https://dbc-dbf5f17f-0276.cloud.databricks.com/serving-endpoints/foodbank-demand-api/invocations"
 
 
-# ---------------- SESSION ----------------
+# ---------------- SESSION STATE ----------------
 if "history" not in st.session_state:
     st.session_state.history = []
 
 if "last_input" not in st.session_state:
     st.session_state.last_input = None
+
+if "last_prediction" not in st.session_state:
+    st.session_state.last_prediction = None
+
+
+# ---------------- PREDICTION FUNCTION ----------------
+def get_prediction(payload):
+
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    response = requests.post(
+        URL,
+        headers=headers,
+        json={"dataframe_records": [payload]},
+        timeout=60
+    )
+
+    if response.status_code == 200:
+        result = response.json()
+        prediction = float(result["predictions"][0])
+        return prediction
+
+    raise Exception(
+        f"API Error {response.status_code}: {response.text}"
+    )
 
 
 # ---------------- SIDEBAR ----------------
@@ -105,6 +123,7 @@ menu = st.sidebar.radio(
 # ---------------- HEADER ----------------
 st.markdown("""
 <h1 style='text-align:center;'>🍽️ FoodBank AI</h1>
+
 <h3 style='text-align:center; color:#00f2fe;'>
 🚀 Intelligent Demand System
 </h3>
@@ -119,24 +138,26 @@ if menu == "🏠 Home":
 
     st.title("Welcome 👋")
 
-    st.write(
-        "Real-time AI system for smart food demand decisions."
-    )
+    st.write("""
+    Welcome to FoodBank AI!
 
-    st.markdown("""
-    ### What This Application Does
-
-    This application uses machine learning to forecast
-    food bank demand based on historical demand patterns.
-
-    **Main Features:**
-
-    - Real-time demand prediction
-    - Historical prediction dashboard
-    - CSV dataset upload
-    - Automated demand forecasting
-    - Databricks model serving integration
+    An intelligent demand forecasting application
+    designed to help food banks make better
+    inventory and distribution decisions.
     """)
+
+    st.markdown("### 🚀 What This Application Offers")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.info("📊 Demand Prediction")
+
+    with col2:
+        st.info("📈 Forecast Dashboard")
+
+    with col3:
+        st.info("📂 CSV Data Upload")
 
 
 # ==================================================
@@ -151,7 +172,6 @@ elif menu == "📊 Predict":
     </h2>
     """, unsafe_allow_html=True)
 
-    # -------- INPUT COLUMNS --------
     col1, col2 = st.columns(2)
 
     with col1:
@@ -199,13 +219,12 @@ elif menu == "📊 Predict":
             value=1000
         )
 
-    # -------- MANUAL PREDICTION BUTTON --------
+    # -------- MANUAL PREDICTION --------
 
     run_prediction = st.button(
-        "🚀 Predict Demand"
+        "🚀 Predict Demand",
+        use_container_width=False
     )
-
-    # -------- MANUAL PREDICTION --------
 
     if run_prediction:
 
@@ -221,132 +240,147 @@ elif menu == "📊 Predict":
 
         st.session_state.last_input = payload
 
-        headers = {
-            "Authorization": f"Bearer {TOKEN}",
-            "Content-Type": "application/json"
-        }
-
         try:
 
             with st.spinner("🔮 AI analyzing demand..."):
 
-                res = requests.post(
-                    URL,
-                    headers=headers,
-                    json={
-                        "dataframe_records": [payload]
-                    },
-                    timeout=60
-                )
+                pred = get_prediction(payload)
 
-            if res.status_code == 200:
+            st.session_state.last_prediction = pred
 
-                response_data = res.json()
+            # -------- DEMAND LEVEL --------
 
-                pred = float(
-                    response_data["predictions"][0]
-                )
+            if pred > avg:
 
-                # -------- DEMAND LEVEL --------
+                level = "HIGH 🔥"
+                color = "#ff4b4b"
 
-                if pred > avg:
+            elif pred < lag2:
 
-                    level = "HIGH 🔥"
-                    color = "#ff4b4b"
-
-                elif pred < lag2:
-
-                    level = "LOW 📉"
-                    color = "#4dabf7"
-
-                else:
-
-                    level = "MEDIUM ⚖️"
-                    color = "#ffd43b"
-
-                # -------- RESULT CARD --------
-
-                st.markdown(f"""
-                <div class="big-card"
-                style="background:linear-gradient(
-                135deg,#1f4037,#99f2c8);">
-
-                    <h2>📦 Predicted Demand</h2>
-
-                    <h1>{pred:,.2f}</h1>
-
-                    <h3 style="color:{color};">
-                    {level}
-                    </h3>
-
-                </div>
-                """, unsafe_allow_html=True)
-
-                # -------- GRAPH --------
-
-                values = [
-                    lag3,
-                    lag2,
-                    prev_week,
-                    avg,
-                    pred
-                ]
-
-                labels = [
-                    "Lag 3",
-                    "Lag 2",
-                    "Previous Week",
-                    "Rolling Average",
-                    "Predicted"
-                ]
-
-                fig = go.Figure()
-
-                fig.add_trace(
-                    go.Scatter(
-                        x=labels,
-                        y=values,
-                        mode="lines+markers",
-                        name="Demand",
-                        line=dict(width=3),
-                        marker=dict(size=10)
-                    )
-                )
-
-                fig.update_layout(
-                    title="Demand Forecast Analysis",
-                    xaxis_title="Demand Features",
-                    yaxis_title="Items",
-                    template="plotly_dark"
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True
-                )
-
-                # -------- SAVE HISTORY --------
-
-                st.session_state.history.append({
-                    "Month": month,
-                    "Previous Week": prev_week,
-                    "Rolling Average": avg,
-                    "Prediction": pred
-                })
+                level = "LOW 📉"
+                color = "#4dabf7"
 
             else:
 
-                st.error(
-                    f"Databricks API Error: {res.text}"
+                level = "MEDIUM ⚖️"
+                color = "#ffd43b"
+
+            # -------- PREDICTION CARD --------
+
+            st.markdown(
+                f"""
+                <div style="
+                    background: linear-gradient(
+                        135deg,
+                        #1f4037,
+                        #99f2c8
+                    );
+                    padding: 30px;
+                    border-radius: 20px;
+                    text-align: center;
+                    color: #102820;
+                    margin-top: 20px;
+                    margin-bottom: 20px;
+                ">
+
+                    <h2 style="color:#102820;">
+                        📦 Predicted Demand
+                    </h2>
+
+                    <h1 style="
+                        font-size: 50px;
+                        color: #102820;
+                    ">
+                        {pred:,.2f}
+                    </h1>
+
+                    <h3 style="color:{color};">
+                        {level}
+                    </h3>
+
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+            # -------- DEMAND GRAPH --------
+
+            values = [
+                lag3,
+                lag2,
+                prev_week,
+                avg,
+                pred
+            ]
+
+            labels = [
+                "Lag 3",
+                "Lag 2",
+                "Previous Week",
+                "Rolling Average",
+                "Predicted"
+            ]
+
+            fig = go.Figure()
+
+            fig.add_trace(
+                go.Scatter(
+                    x=labels,
+                    y=values,
+                    mode="lines+markers",
+                    name="Demand",
+                    line=dict(
+                        width=3,
+                        color="#00f2fe"
+                    ),
+                    marker=dict(size=10)
                 )
+            )
 
-        except requests.exceptions.RequestException as e:
+            fig.update_layout(
+                template="plotly_dark",
+                title="Demand Forecast Analysis",
+                paper_bgcolor="#203a43",
+                plot_bgcolor="#203a43",
+                font=dict(
+                    color="white",
+                    size=14
+                ),
+                xaxis_title="Demand Period",
+                yaxis_title="Number of Items",
+                height=450
+            )
 
-            st.error(f"Connection Error: {e}")
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
 
-        except (KeyError, ValueError, IndexError) as e:
+            # -------- SAVE HISTORY --------
 
-            st.error(f"Prediction Response Error: {e}")
+            st.session_state.history.append({
+                "Month": month,
+                "Day": day,
+                "Previous Week": prev_week,
+                "Rolling Average": avg,
+                "Prediction": pred,
+                "Demand Level": level
+            })
+
+        except Exception as e:
+
+            st.error(f"Prediction failed: {str(e)}")
+
+
+    # -------- SHOW LAST PREDICTION --------
+
+    elif st.session_state.last_prediction is not None:
+
+        st.info(
+            f"Last prediction: "
+            f"{st.session_state.last_prediction:,.2f} items"
+        )
+
 
     # ==================================================
     # AUTO PREDICT - AT THE END
@@ -354,66 +388,39 @@ elif menu == "📊 Predict":
 
     st.markdown("---")
 
-    st.subheader("⚡ Automatic Prediction")
-
     auto_mode = st.checkbox(
-        "Enable Auto Predict (safe mode)"
+        "⚡ Auto Predict (safe mode)"
     )
 
     if auto_mode:
 
-        if st.session_state.last_input is None:
-
-            st.info(
-                "Please run one manual prediction first. "
-                "Auto Predict will use your last input values."
-            )
-
-        else:
-
-            st.info(
-                "⚡ Auto Predict is enabled."
-            )
-
-            headers = {
-                "Authorization": f"Bearer {TOKEN}",
-                "Content-Type": "application/json"
-            }
+        if st.session_state.last_input is not None:
 
             try:
 
-                with st.spinner("Updating prediction..."):
+                with st.spinner("⚡ Running automatic prediction..."):
 
-                    res = requests.post(
-                        URL,
-                        headers=headers,
-                        json={
-                            "dataframe_records": [
-                                st.session_state.last_input
-                            ]
-                        },
-                        timeout=60
+                    pred = get_prediction(
+                        st.session_state.last_input
                     )
 
-                if res.status_code == 200:
+                st.session_state.last_prediction = pred
 
-                    pred = float(
-                        res.json()["predictions"][0]
-                    )
+                st.success(
+                    f"⚡ Auto Prediction: {pred:,.2f} items"
+                )
 
-                    st.success(
-                        f"🔄 Automatic Prediction: {pred:,.2f}"
-                    )
+            except Exception as e:
 
-                else:
+                st.error(
+                    f"Auto prediction failed: {str(e)}"
+                )
 
-                    st.error(
-                        f"Auto Prediction Error: {res.text}"
-                    )
+        else:
 
-            except requests.exceptions.RequestException as e:
-
-                st.error(f"Connection Error: {e}")
+            st.warning(
+                "Please run a manual prediction first."
+            )
 
 
 # ==================================================
@@ -435,14 +442,7 @@ elif menu == "📈 Dashboard":
             use_container_width=True
         )
 
-        st.download_button(
-            label="⬇️ Download CSV",
-            data=df.to_csv(index=False),
-            file_name="predictions.csv",
-            mime="text/csv"
-        )
-
-        # -------- HISTORY GRAPH --------
+        st.markdown("### 📈 Prediction Trend")
 
         fig = go.Figure()
 
@@ -451,20 +451,35 @@ elif menu == "📈 Dashboard":
                 x=list(range(1, len(df) + 1)),
                 y=df["Prediction"],
                 mode="lines+markers",
-                name="Predicted Demand"
+                name="Predictions",
+                line=dict(
+                    color="#00f2fe",
+                    width=3
+                )
             )
         )
 
         fig.update_layout(
-            title="Prediction History",
+            template="plotly_dark",
+            title="Demand Prediction History",
+            paper_bgcolor="#203a43",
+            plot_bgcolor="#203a43",
+            font=dict(color="white"),
             xaxis_title="Prediction Number",
-            yaxis_title="Predicted Items",
-            template="plotly_dark"
+            yaxis_title="Predicted Demand",
+            height=400
         )
 
         st.plotly_chart(
             fig,
             use_container_width=True
+        )
+
+        st.download_button(
+            "⬇️ Download CSV",
+            df.to_csv(index=False),
+            "predictions.csv",
+            "text/csv"
         )
 
     else:
@@ -483,7 +498,7 @@ elif menu == "📂 Upload Data":
     st.title("📂 Upload Dataset")
 
     st.write(
-        "Upload your historical food bank dataset in CSV format."
+        "Upload your historical food bank demand dataset."
     )
 
     file = st.file_uploader(
@@ -504,51 +519,34 @@ elif menu == "📂 Upload Data":
             st.subheader("Dataset Preview")
 
             st.dataframe(
-                df,
+                df.head(20),
                 use_container_width=True
             )
-
-            st.subheader("Dataset Information")
 
             col1, col2 = st.columns(2)
 
             with col1:
-
                 st.metric(
                     "Total Rows",
-                    df.shape[0]
+                    len(df)
                 )
 
             with col2:
-
                 st.metric(
                     "Total Columns",
-                    df.shape[1]
+                    len(df.columns)
                 )
 
-            st.subheader("Missing Values")
+            st.subheader("Dataset Information")
 
-            st.dataframe(
-                df.isnull().sum().reset_index().rename(
-                    columns={
-                        "index": "Column",
-                        0: "Missing Values"
-                    }
-                ),
-                use_container_width=True
-            )
-
-            st.download_button(
-                "⬇️ Download Uploaded Dataset",
-                data=df.to_csv(index=False),
-                file_name="uploaded_foodbank_data.csv",
-                mime="text/csv"
+            st.write(
+                df.describe(include="all")
             )
 
         except Exception as e:
 
             st.error(
-                f"Unable to read CSV file: {e}"
+                f"Unable to read CSV: {str(e)}"
             )
 
 
@@ -558,46 +556,39 @@ elif menu == "📂 Upload Data":
 
 elif menu == "ℹ️ About":
 
-    st.title("ℹ️ About This Application")
+    st.title("ℹ️ About FoodBank AI")
 
-    st.write("""
-    ## FoodBank AI - Intelligent Demand Forecasting System
+    st.markdown("""
+    ### 🍽️ FoodBank Demand Forecasting System
 
-    This AI-powered application predicts food bank demand
-    using machine learning models deployed through Databricks.
+    This application uses machine learning to predict
+    food bank demand using historical demand patterns.
 
-    ### Technologies Used
+    ### 🧠 Technologies Used
 
     - Python
-    - Streamlit
-    - Databricks
     - PySpark
+    - Databricks
     - MLflow
+    - Machine Learning
     - REST API
+    - Streamlit
     - Plotly
     - Pandas
 
-    ### Feature Engineering
+    ### 📊 Features Used for Prediction
 
-    - Previous week demand
-    - Rolling averages
-    - Lag variables
-    - Average household size
+    - Previous Week Items
+    - Rolling Average
+    - Average Household Size
     - Month
-    - Day of week
+    - Day of Week
+    - Lag 2
+    - Lag 3
 
-    ### Application Features
+    ### 🎯 Project Objective
 
-    - Real-time demand prediction
-    - Interactive prediction dashboard
-    - CSV dataset upload and preview
-    - Historical prediction tracking
-    - Databricks model serving integration
-
-    ### Objective
-
-    The objective is to help food banks estimate
-    future demand and make better inventory,
-    resource allocation, and distribution decisions.
+    To support food banks in demand planning,
+    inventory management, and resource allocation
+    through data-driven forecasting.
     """)
-
