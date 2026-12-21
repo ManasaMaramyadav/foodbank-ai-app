@@ -51,6 +51,24 @@ st.markdown("""
 if menu == "🏠 Home":
     st.title("Welcome 👋")
     st.write("Real-time AI system for smart food demand decisions.")
+    /* Make all input labels clearly visible */
+.stApp [data-testid="stWidgetLabel"] p {
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+/* Number input and dropdown labels */
+.stNumberInput label,
+.stSelectbox label {
+    color: #FFFFFF !important;
+}
+
+/* Improve input text visibility */
+.stNumberInput input,
+.stSelectbox div {
+    font-weight: 500 !important;
+}
 
 # ---------------- PREDICT ----------------
 elif menu == "📊 Predict":
