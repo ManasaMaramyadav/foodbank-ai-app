@@ -1,4 +1,3 @@
-
 import streamlit as st
 import requests
 import plotly.graph_objects as go
@@ -54,6 +53,10 @@ section[data-testid="stSidebar"] * {
     border-radius: 10px;
     font-weight: bold;
     padding: 10px 20px;
+    background-color: #00f2fe;
+}
+.stButton > button, .stButton > button p {
+    color: #102820 !important;
 }
 
 /* Main headings */
@@ -267,41 +270,16 @@ elif menu == "📊 Predict":
 
             # -------- PREDICTION CARD --------
 
-            st.markdown(
-                f"""
-                <div style="
-                    background: linear-gradient(
-                        135deg,
-                        #1f4037,
-                        #99f2c8
-                    );
-                    padding: 30px;
-                    border-radius: 20px;
-                    text-align: center;
-                    color: #102820;
-                    margin-top: 20px;
-                    margin-bottom: 20px;
-                ">
-
-                    <h2 style="color:#102820;">
-                        📦 Predicted Demand
-                    </h2>
-
-                    <h1 style="
-                        font-size: 50px;
-                        color: #102820;
-                    ">
-                        {pred:,.2f}
-                    </h1>
-
-                    <h3 style="color:{color};">
-                        {level}
-                    </h3>
-
-                </div>
-                """,
-                unsafe_allow_html=True
+            card_html = (
+                '<div style="background:linear-gradient(135deg,#1f4037,#99f2c8);'
+                'padding:30px;border-radius:20px;text-align:center;margin:20px 0;">'
+                '<div style="color:#ffffff;font-size:24px;font-weight:600;">📦 Predicted Demand</div>'
+                f'<div style="color:#ffffff;font-size:50px;font-weight:700;">{pred:,.2f}</div>'
+                f'<span style="background:#102820;color:{color};font-size:20px;font-weight:600;'
+                f'padding:6px 18px;border-radius:20px;">{level}</span>'
+                '</div>'
             )
+            st.markdown(card_html, unsafe_allow_html=True)
 
             # -------- DEMAND GRAPH --------
 
