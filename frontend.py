@@ -53,9 +53,17 @@ section[data-testid="stSidebar"] * {
     border-radius: 10px;
     font-weight: bold;
     padding: 10px 20px;
-    background-color: #00f2fe;
 }
-.stButton > button, .stButton > button p {
+
+/* Button colors, including hover and after clicking */
+.stButton button,
+.stDownloadButton button,
+[data-testid="stFileUploader"] button {
+    background-color: #00f2fe !important;
+}
+.stButton button *,
+.stDownloadButton button *,
+[data-testid="stFileUploader"] button * {
     color: #102820 !important;
 }
 
@@ -331,6 +339,7 @@ elif menu == "📊 Predict":
 
             st.plotly_chart(
                 fig,
+                theme=None,
                 use_container_width=True
             )
 
@@ -450,6 +459,7 @@ elif menu == "📈 Dashboard":
 
         st.plotly_chart(
             fig,
+            theme=None,
             use_container_width=True
         )
 
